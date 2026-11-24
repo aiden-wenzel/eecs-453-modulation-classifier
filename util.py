@@ -1,3 +1,4 @@
+import torch
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -12,6 +13,27 @@ def condense_dictionary(data: dict) -> dict:
             tmp_dict[encoding] = np.append(tmp_dict[encoding], data[(encoding, snr)], axis=0)
 
     return tmp_dict
+
+def create_labels_map(data: dict):
+    labels_to_idx = {}
+    keys = list(data)
+    for i in range(len(keys)):
+        labels_to_idx[keys[i]] = i
+    return labels_to_idx
+
+def separate_features_labels(data: dict, label_to_idx: dict):
+    features = []
+    labels = []
+    for key in data:
+        num_samples = data[key].shape[0]
+        for i in range(num_samples):
+            features.append(np.array(data[key][i, ...]))
+            labels.append(label_to_idx[key])
+
+    features_np = np.stack(features, axis=0)
+    labels_np = np.array(labels)
+
+    return features_np, labels_np
 
 def sample_key(key, dict, num_samples):
     samples = dict[key]
