@@ -35,7 +35,7 @@ num_labels = len(list(encoding_only))
 feature_len = features[0, ...].size
 model = Model(feature_len, num_labels)
 
-losses = train_model(train_dataloader, val_dataloader, BATCH_SIZE, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=10)
+losses = train_model(train_dataloader, val_dataloader, BATCH_SIZE, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=100)
 
 fig, ax = plt.subplots()
 ax.plot(losses)

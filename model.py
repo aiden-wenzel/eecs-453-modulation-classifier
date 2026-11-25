@@ -21,12 +21,13 @@ class Model(nn.Module):
     def __init__(self, feature_len, num_labels, activation_func = nn.ReLU()):
         super().__init__()
 
+        num_out = 600 # arbitrary to make it 600 just testing atm.
         self.stack = nn.Sequential(
-            nn.Linear(in_features=feature_len, out_features=400),
+            nn.Linear(in_features=feature_len, out_features=num_out),
             activation_func,
-            nn.Linear(in_features=400, out_features=400),
+            nn.Linear(in_features=num_out, out_features=num_out),
             activation_func,
-            nn.Linear(in_features=400, out_features=num_labels),
+            nn.Linear(in_features=num_out, out_features=num_labels),
             nn.Softmax(dim=0)
         )
 
@@ -50,6 +51,7 @@ def train_model(
         running_val_loss = 0.0
         num_train_batches = 0
         num_val_batches = 0
+        running_batch_accuracy = 0.0
         for batch, (X, y) in enumerate(train_dataloader):
             pred = model(X)
             loss = loss_func(pred, y)
@@ -68,10 +70,16 @@ def train_model(
             running_val_loss += loss.item()
             num_val_batches += 1
 
+            predicted_classes = torch.argmax(pred, dim=0)
+            actual_classes = torch.argmax(y, dim=0)
+            batch_accuracy = torch.mean(torch.eq(actual_classes, predicted_classes).float())
+            running_batch_accuracy += batch_accuracy
+
         avg_train_loss = running_train_loss / num_train_batches 
         avg_val_loss = running_val_loss / num_val_batches
+        average_batch_accuracy = running_batch_accuracy / num_val_batches
 
-        print(f"Epoch {epoch}: average train loss = {avg_train_loss}, average val loss = {avg_val_loss}")
+        print(f"Epoch {epoch}: average train loss = {avg_train_loss}, average val loss = {avg_val_loss}, average batch accuracy = {average_batch_accuracy}")
         losses.append(avg_train_loss)
         
     return np.array(losses)
