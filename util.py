@@ -46,6 +46,22 @@ def flatten_qi_channels(features: np.ndarray):
 
     return np.stack(tmp, axis=0)
 
+def compute_QI_constellation(I, Q, num_bins=32, eps=1e-8):
+    # signal_power = np.sqrt(np.mean(I**2 + Q**2)) + eps
+    # I /= signal_power
+    # Q /= signal_power
+    H, _, _ = np.histogram2d(I, Q, bins=num_bins)
+    return H
+
+def create_QI_constellations(features):
+    tmp = []
+    for i in range(features.shape[0]):
+        I = features[i, 0, ...]
+        Q = features[i, 1, ...]
+        tmp.append(np.expand_dims(compute_QI_constellation(I, Q), axis=0))
+
+    return np.stack(tmp, axis=0)
+
 def sample_key(key, dict, num_samples):
     samples = dict[key]
     n = samples.shape[0]

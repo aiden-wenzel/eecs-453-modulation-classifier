@@ -1,4 +1,4 @@
-from util import condense_dictionary, create_labels_map, separate_features_labels, flatten_qi_channels
+from util import *
 from model import RadioMLDataset, Model
 
 import kagglehub
@@ -21,7 +21,7 @@ encoding_only = condense_dictionary(data)
 label_to_one_hot = create_labels_map(encoding_only)
 features, labels = separate_features_labels(encoding_only, label_to_one_hot)
 
-features = flatten_qi_channels(features)
+features = create_QI_constellations(features)
 
 dataset = RadioMLDataset(torch.tensor(features, dtype=torch.float32), torch.tensor(labels, dtype=torch.float32))
 desired_val_size = 1000
@@ -35,7 +35,7 @@ num_labels = len(list(encoding_only))
 feature_len = features[0, ...].size
 model = Model(feature_len, num_labels)
 
-losses = train_model(train_dataloader, val_dataloader, BATCH_SIZE, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=100)
+losses = train_model(train_dataloader, val_dataloader, BATCH_SIZE, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=10)
 
 fig, ax = plt.subplots()
 ax.plot(losses)

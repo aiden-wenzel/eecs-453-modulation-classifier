@@ -18,16 +18,30 @@ class RadioMLDataset(Dataset):
         return self.samples[idx, ...], self.labels[idx, ...]
 
 class Model(nn.Module):
-    def __init__(self, feature_len, num_labels, activation_func = nn.ReLU()):
+    def __init__(self, num_pixels, num_labels, activation_func = nn.ReLU()):
         super().__init__()
 
         num_out = 600 # arbitrary to make it 600 just testing atm.
         self.stack = nn.Sequential(
-            nn.Linear(in_features=feature_len, out_features=num_out),
+            nn.Conv2d(in_channels=1, out_channels=16, kernel_size=3),
+            nn.BatchNorm2d(num_features=16),
             activation_func,
-            nn.Linear(in_features=num_out, out_features=num_out),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+
+            nn.Conv2d(in_channels=16, out_channels=32, kernel_size=3),
+            nn.BatchNorm2d(num_features=32),
             activation_func,
-            nn.Linear(in_features=num_out, out_features=num_labels),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+
+            nn.Conv2d(in_channels=32, out_channels=64, kernel_size=3),
+            nn.BatchNorm2d(num_features=64),
+            activation_func,
+            nn.MaxPool2d(kernel_size=2, stride=2),
+
+            nn.Flatten(),
+            nn.LazyLinear(out_features=128),
+            activation_func,
+            nn.Linear(in_features=128, out_features=num_labels),
             nn.Softmax(dim=0)
         )
 
