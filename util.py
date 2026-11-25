@@ -15,11 +15,15 @@ def condense_dictionary(data: dict) -> dict:
     return tmp_dict
 
 def create_labels_map(data: dict):
-    labels_to_idx = {}
+    labels_to_one_hot = {}
     keys = list(data)
-    for i in range(len(keys)):
-        labels_to_idx[keys[i]] = i
-    return labels_to_idx
+    num_keys = len(keys)
+    for i in range(num_keys):
+        tmp_array = np.zeros(num_keys)
+        tmp_array[i] = 1.0
+        labels_to_one_hot[keys[i]] = tmp_array
+    return labels_to_one_hot
+
 
 def separate_features_labels(data: dict, label_to_idx: dict):
     features = []
@@ -34,6 +38,13 @@ def separate_features_labels(data: dict, label_to_idx: dict):
     labels_np = np.array(labels)
 
     return features_np, labels_np
+
+def flatten_qi_channels(features: np.ndarray):
+    tmp = []
+    for i in range(features.shape[0]):
+        tmp.append(features[i].flatten())
+
+    return np.stack(tmp, axis=0)
 
 def sample_key(key, dict, num_samples):
     samples = dict[key]

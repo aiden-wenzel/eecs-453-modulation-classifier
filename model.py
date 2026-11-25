@@ -14,7 +14,7 @@ class RadioMLDataset(Dataset):
         return self.samples.shape[0]
 
     def __getitem__(self, idx):
-        return self.samples[idx]
+        return self.samples[idx, ...], self.labels[idx, ...]
 
 class Model(nn.Module):
     def __init__(self, feature_len, num_labels, activation_func = nn.ReLU()):
@@ -30,7 +30,6 @@ class Model(nn.Module):
         )
 
     def forward(self, x):
-        x = torch.flatten(x)
         return self.stack(x)
 
 def train_model(
