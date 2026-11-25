@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import Dataset
 import torch_directml
+import numpy as np
 
 DML = torch_directml.device()
 
@@ -34,6 +35,7 @@ class Model(nn.Module):
 
 def train_model(
     dataloader,
+    batch_size,
     model: nn.Module,
     loss_func: nn.Module,
     optimizer: torch.optim.Optimizer,
@@ -41,7 +43,9 @@ def train_model(
 ) -> tuple[torch.Tensor, torch.Tensor]:
 
     model.train()
+    losses = []
     for epoch in range(num_epochs):
+        running_loss = 0.0
         for batch, (X, y) in enumerate(dataloader):
             pred = model(X)
             loss = loss_func(pred, y)
@@ -50,3 +54,10 @@ def train_model(
             loss.backward()
             optimizer.step()
             optimizer.zero_grad()
+
+            running_loss += loss.item()
+        average_loss = running_loss / batch_size
+        print(f"Epoch {epoch}: average loss = {average_loss}")
+        losses.append(average_loss)
+        
+    return np.array(losses)

@@ -5,6 +5,7 @@ import kagglehub
 import torch
 import torch.nn as nn
 import numpy as np
+import matplotlib.pyplot as plt
 
 from torch.utils.data import DataLoader
 from model import Model, train_model
@@ -29,5 +30,10 @@ num_labels = len(list(encoding_only))
 feature_len = features[0, ...].size
 model = Model(feature_len, num_labels)
 
-train_model(train_dataloader, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=1)
-print("done")
+losses = train_model(train_dataloader, 64, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=10)
+
+fig, ax = plt.subplots()
+ax.plot(losses)
+ax.set_xlabel("Epoch")
+ax.set_ylabel("Average loss")
+fig.savefig("loss.png")
