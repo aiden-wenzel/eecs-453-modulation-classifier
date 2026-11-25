@@ -34,7 +34,8 @@ class Model(nn.Module):
         return self.stack(x)
 
 def train_model(
-    dataloader,
+    train_dataloader,
+    val_dataloader,
     batch_size,
     model: nn.Module,
     loss_func: nn.Module,
@@ -45,8 +46,11 @@ def train_model(
     model.train()
     losses = []
     for epoch in range(num_epochs):
-        running_loss = 0.0
-        for batch, (X, y) in enumerate(dataloader):
+        running_train_loss = 0.0
+        running_val_loss = 0.0
+        num_train_batches = 0
+        num_val_batches = 0
+        for batch, (X, y) in enumerate(train_dataloader):
             pred = model(X)
             loss = loss_func(pred, y)
 
@@ -55,9 +59,19 @@ def train_model(
             optimizer.step()
             optimizer.zero_grad()
 
-            running_loss += loss.item()
-        average_loss = running_loss / batch_size
-        print(f"Epoch {epoch}: average loss = {average_loss}")
-        losses.append(average_loss)
+            running_train_loss += loss.item()
+            num_train_batches += 1
+
+        for batch, (X, y) in enumerate(val_dataloader):
+            pred = model(X)
+            loss = loss_func(pred, y)
+            running_val_loss += loss.item()
+            num_val_batches += 1
+
+        avg_train_loss = running_train_loss / num_train_batches 
+        avg_val_loss = running_val_loss / num_val_batches
+
+        print(f"Epoch {epoch}: average train loss = {avg_train_loss}, average val loss = {avg_val_loss}")
+        losses.append(avg_train_loss)
         
     return np.array(losses)
