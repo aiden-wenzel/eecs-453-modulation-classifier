@@ -1,15 +1,17 @@
 from util import *
-from model import RadioMLDataset, Model
+from model import *
 
 import kagglehub
-import torch
-import torch.nn as nn
 import numpy as np
 import matplotlib.pyplot as plt
 
+import torch
+import torch.nn as nn
 from torch.utils.data import DataLoader, random_split
-from model import Model, train_model
+
 import pickle
+
+DEVICE = get_device()
 
 path = kagglehub.dataset_download("nolasthitnotomorrow/radioml2016-deepsigcom")
 file_name = "RML2016.10a_dict.pkl"
@@ -21,9 +23,12 @@ encoding_only = condense_dictionary(data)
 label_to_one_hot = create_labels_map(encoding_only)
 features, labels = separate_features_labels(encoding_only, label_to_one_hot)
 
-features = create_QI_constellations(features)
+IMG_SIZE = 32
+features = create_QI_constellations(features, IMG_SIZE)
 
-dataset = RadioMLDataset(torch.tensor(features, dtype=torch.float32), torch.tensor(labels, dtype=torch.float32))
+features_tens = torch.tensor(features, dtype=torch.float32)
+labels_tens = torch.tensor(labels, dtype=torch.float32)
+dataset = RadioMLDataset(features_tens, labels_tens)
 desired_val_size = 1000
 train_dataset, val_dataset = random_split(dataset, [len(dataset)-desired_val_size, desired_val_size])
 
@@ -33,9 +38,9 @@ val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=True)
 
 num_labels = len(list(encoding_only))
 feature_len = features[0, ...].size
-model = Model(feature_len, num_labels)
+model = Model(IMG_SIZE, num_labels).to(DEVICE)
 
-losses = train_model(train_dataloader, val_dataloader, BATCH_SIZE, model, nn.MSELoss(), torch.optim.Adam(model.parameters()), num_epochs=10)
+losses = train_model(train_dataloader, val_dataloader, model, nn.MSELoss(), torch.optim.SGD(model.parameters()), num_epochs=100)
 
 fig, ax = plt.subplots()
 ax.plot(losses)
