@@ -56,13 +56,6 @@ def separate_features_labels(data: dict, label_to_idx: dict):
 
     return features_np, labels_np
 
-def flatten_qi_channels(features: np.ndarray):
-    tmp = []
-    for i in range(features.shape[0]):
-        tmp.append(features[i].flatten())
-
-    return np.stack(tmp, axis=0)
-
 def compute_QI_constellation(I, Q, img_size, eps=1e-8):
     signal_power = np.sqrt(np.mean(I**2 + Q**2)) + eps
     I /= signal_power
@@ -98,36 +91,3 @@ def get_device():
 
     print("No device available. CPU used instead.")
     return torch.device("cpu")
-
-def sample_key(key, dict, num_samples):
-    samples = dict[key]
-    n = samples.shape[0]
-    random_indicies = np.random.randint(0, n, size=num_samples)
-    return samples[random_indicies, :, :]
-
-def sample_dataset(data: dict, num_samples):
-    tmp_dict = {}
-    for key in data:
-        sample = sample_key(key, data, num_samples)
-        if (key in tmp_dict):
-            tmp_dict[key] = np.append(tmp_dict[key], sample, axis=0)
-        else:
-            tmp_dict[key] = sample
-
-    return tmp_dict
-
-def generate_plots(samples: dict, path: str, transformation):
-    for key in samples:
-        sample = samples[key]
-        n = sample.shape[0]
-        for i in range(n):
-            transformed_i = transformation(sample[i, 0, :])
-            transformed_q = transformation(sample[i, 1, :])
-            fig, ax = plt.subplots()
-            if len(transformed_i.shape) == 2:
-                ax.imshow(transformed_i)
-            else:
-                ax.plot(transformed_i)
-                ax.plot(transformed_q)
-            fig.savefig(path + f"/{key}_{i}.png")
-            plt.close(fig)
