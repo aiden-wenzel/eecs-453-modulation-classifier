@@ -18,7 +18,7 @@ class RadioMLDataset(Dataset):
     def __getitem__(self, idx):
         return self.samples[idx, ...], self.labels[idx, ...]
 
-class Model(nn.Module):
+class ConstellationModel(nn.Module):
     def __init__(self, img_size, num_labels):
         super().__init__()
 

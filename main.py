@@ -38,10 +38,9 @@ train_dataloader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True
 val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=True)
 
 num_labels = len(list(encoding_only))
-feature_len = features[0, ...].size
-model = Model(IMG_SIZE, num_labels).to(DEVICE)
+model = ConstellationModel(IMG_SIZE, num_labels).to(DEVICE)
 
-losses = train_model(train_dataloader, val_dataloader, model, nn.MSELoss(), torch.optim.SGD(model.parameters()), num_epochs=100)
+losses = train_model(train_dataloader, val_dataloader, model, nn.MSELoss(), torch.optim.SGD(model.parameters()), num_epochs=500)
 
 fig, ax = plt.subplots()
 ax.plot(losses)
