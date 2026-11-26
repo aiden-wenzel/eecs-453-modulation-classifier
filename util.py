@@ -14,6 +14,23 @@ def condense_dictionary(data: dict) -> dict:
 
     return tmp_dict
 
+def top_snrs(data: dict, k) -> dict:
+    snr_set = set(())
+    for _, snr in data:
+        snr_set.add(int(snr))
+
+    snr_list = list(snr_set)
+    snr_list.sort(reverse=True)
+    top_k_snr = snr_list[0:k]
+    top_k_snr = set(top_k_snr)
+
+    tmp_dict = {}
+    for encoding, snr in data:
+        if int(snr) in top_k_snr:
+            tmp_dict[(encoding, snr)] = data[(encoding, snr)]
+
+    return tmp_dict
+
 def create_labels_map(data: dict):
     labels_to_one_hot = {}
     keys = list(data)
