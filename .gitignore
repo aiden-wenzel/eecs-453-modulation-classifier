@@ -221,3 +221,8 @@ __marimo__/
 
 images/
 *.png
+.vscode
+
+# docs
+*.synctex.gz
+*.pdf
