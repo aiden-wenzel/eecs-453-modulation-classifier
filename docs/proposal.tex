@@ -1,0 +1,157 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.5in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{nosep,leftmargin=*}
+\titlespacing*{\section}{0pt}{3pt}{1pt}
+\titleformat*{\section}{\normalsize\bfseries}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Accuracy vs.\ Cost: Lightweight Automatic Modulation Classification\\for Embedded Receivers}\\[2pt]
+Aiden Wenzel and Tony Valencia \quad (Group size: 2)
+\end{center}
+
+\section{Introduction}
+Automatic modulation classification (AMC) identifies how a received radio signal was modulated
+(e.g., BPSK, QAM16, WBFM) without prior knowledge of the transmitter, a key step in software-defined
+radios and spectrum monitoring. We will
+classify 11 modulation types from short windows of complex baseband samples using the RadioML
+2016.10A dataset~[1]. CNNs on raw in-phase/quadrature (I/Q) samples are the standard approach~[1,5],
+but recent models keep growing~[6]. We care about embedded receivers, which have tight memory,
+compute, and latency budgets. The problem is non-trivial
+because (i) accuracy collapses at low signal-to-noise ratio (SNR), (ii) some classes are inherently
+confusable (QAM16 vs.\ QAM64, WBFM vs.\ AM-DSB), and (iii) the ``best'' model depends on a
+trade-off: cheap hand-crafted features run fast on a microcontroller but discard information, while
+CNNs are accurate but costly. Our goal is to map the accuracy--cost trade-off
+between classical feature-based classifiers and small CNNs, and identify which approach is
+preferable under a given embedded budget.
+
+\section{Method}
+\textbf{Track A: feature-based classical ML.} For each example $x[n]=I[n]+jQ[n]$, $n=1,\dots,128$, we
+compute a compact feature vector ($\sim$20--30 values): statistics of instantaneous amplitude $|x[n]|$,
+phase $\angle x[n]$, and frequency (the differenced unwrapped phase), and normalized higher-order
+cumulants such as $|C_{40}|$, $|C_{42}|$, $|C_{63}|$, where e.g.\
+$C_{42}=M_{42}-|M_{20}|^2-2M_{21}^2$ with moments $M_{pq}=\mathbb{E}[x^{p-q}(x^*)^{q}]$. Cumulants are
+attractive because they cost $O(N)$ per example, are insensitive to Gaussian noise, and take distinct
+theoretical values for different constellations~[2,3]. On these features we train multinomial
+logistic regression, an RBF-kernel SVM, $k$-NN, and random forest / gradient-boosted trees.
+
+\textbf{Track B: small CNNs on raw I/Q.} We reproduce the CNN of O'Shea et al.~[1] on the
+$2\times128$ input, then design compact 1D CNNs (global average pooling instead of large dense
+layers, guided by the ablations in~[5]) and sweep width and depth to span roughly $10^3$--$10^6$
+parameters.
+
+\textbf{Comparison.} Every model is placed on one accuracy-vs.-cost plot (Section~4), counting
+feature-extraction cost for Track A. Stretch goals: post-training int8 quantization of the best CNNs,
+and a hybrid CNN that takes cumulants alongside I/Q~[3]. Table~2 summarizes the models.
+
+\section{Related Work}
+O'Shea et al.~[1] introduced RadioML and showed a CNN on raw I/Q beats expert features; it is our
+neural baseline. Al-Nuaimi et al.~[2] survey feature-based AMC and classical classifiers, which
+defines our Track A feature set.
+Liu et al.~[3] reproduce many signal representations under a single linear classifier and find
+that higher-order statistics are competitive at a fraction of the inference time; they also note
+that real-time hardware implementations are rarely reported, which motivates our cost-aware
+evaluation. Harper et al.~[5] perform an ablation of CNN design elements and reach state-of-the-art
+accuracy on RadioML 2018.01A, but optimize accuracy only, not model size. Guo et al.~[6] convert
+signals to color images and classify with an attention-augmented GoogLeNet for robustness to noise
+mismatch, an example of the high-cost direction we avoid. Public RadioML notebooks~[4] give us
+reference implementations to sanity-check against.
+
+\section{Plan of Experiments}
+\textbf{Implementation.} Python with NumPy/SciPy (signal processing, feature extraction), scikit-learn
+(classical models), PyTorch (CNNs, quantization), Matplotlib (visualization), and
+\texttt{thop}/\texttt{torchinfo} (parameter and FLOP counts). Training runs on our laptops (CPU /
+Apple Silicon); the data and models are small enough.
+
+\textbf{Dataset.} RadioML 2016.10A~[1,4], a synthetic dataset generated with GNU Radio that includes
+realistic channel effects (multipath fading, sample-rate and carrier-frequency offset, additive
+white Gaussian noise). It contains 220{,}000 examples: 11 modulations (8 digital: BPSK, QPSK, 8PSK,
+QAM16, QAM64, BFSK, CPFSK, PAM4; 3 analog: WBFM, AM-SSB, AM-DSB) $\times$ 20 SNR levels ($-20$ to
+$+18$\,dB) $\times$ 1{,}000 examples of $2\times128$ I/Q samples; short windows and the wide SNR
+range make it hard.
+
+\textbf{Evaluation.} We will use a fixed train/validation/test split (60/20/20), stratified by
+modulation and SNR, shared by all models. \emph{Accuracy metrics:} overall test
+accuracy, accuracy vs.\ SNR curves, accuracy averaged over SNR $\ge 0$\,dB, macro-$F_1$, and
+confusion matrices at high SNR. \emph{Cost metrics:} parameter count, model size (KB),
+multiply--accumulate operations (MACs) per example (incl.\ feature extraction), and median
+per-example CPU latency, summarized as a Pareto frontier.
+
+\section{Plan of Project}
+\textbf{Division of work.} We pair-program, alternating who leads each milestone so both of us know
+the full pipeline: Tony leads feature extraction and cost benchmarking; Aiden leads the CNN baseline
+and compact-CNN sweep; classical models, analysis, and writing are shared. \textbf{Milestones:}
+Table~1. \textbf{Challenges and contingencies.} (1) \emph{Slow laptop training:} train on SNR
+$\ge -10$\,dB only, use fewer epochs, or move to Google Colab. (2) \emph{Weak feature-based
+models:} still a valid trade-off point; we add features or report the gap. (3)
+\emph{Noisy latency:} report medians; rely mainly on parameters and MACs. (4) \emph{Time runs
+short:} Milestones 1--2 (classical vs.\ baseline CNN) are a complete result on their own.
+
+\newpage
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}llp{0.55\linewidth}@{}}
+\toprule
+\# & Target date & Deliverable \\
+\midrule
+1 & Nov 21 & Data loader, stratified splits, signal visualizations; feature extraction; logistic regression / SVM / random forest results \\
+2 & Nov 28 & Baseline CNN~[1] reproduced; accuracy-vs.-SNR curves and confusion matrices for both tracks \\
+3 & Dec 3 & Compact-CNN sweep; cost benchmarking harness; accuracy-vs.-cost Pareto plot \\
+4 & Dec 5 & (Stretch) int8 quantization, hybrid cumulant + I/Q model \\
+5 & Dec 9 & Final presentation \\
+5 & Dec 18 & Final report \\
+\bottomrule
+\end{tabular}
+\caption{Project milestones.}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{0.45\linewidth}p{0.3\linewidth}l@{}}
+\toprule
+Model & Input & Expected cost \\
+\midrule
+Logistic regression, $k$-NN, SVM, random forest / boosted trees & $\sim$20--30 hand-crafted features & Very low \\
+Baseline CNN (O'Shea et al.~[1]) & $2\times128$ raw I/Q & High (large dense layer) \\
+Compact 1D CNN family (width/depth sweep) & $2\times128$ raw I/Q & Low to medium \\
+(Stretch) int8-quantized compact CNN; hybrid CNN & I/Q (+ cumulants) & Low \\
+\bottomrule
+\end{tabular}
+\caption{Models to be compared.}
+\end{table}
+
+\section*{References}
+\small
+\begin{enumerate}[label={[\arabic*]}]
+\item T.~J.~O'Shea, J.~Corgan, and T.~C.~Clancy, ``Convolutional radio modulation recognition
+  networks,'' in \emph{Proc. Int. Conf. Engineering Applications of Neural Networks (EANN)}, 2016.
+  Dataset: \url{https://www.deepsig.ai/datasets/}.
+\item D.~H.~Al-Nuaimi, I.~A.~Hashim, I.~S.~Zainal Abidin, L.~B.~Salman, and N.~A.~Mat Isa,
+  ``Performance of feature-based techniques for automatic digital modulation recognition and
+  classification---A review,'' \emph{Electronics}, vol.~8, no.~12, p.~1407, 2019.
+\item X.~Liu, C.~J.~Li, C.~T.~Jin, and P.~H.~W.~Leong, ``Wireless signal representation techniques
+  for automatic modulation classification,'' \emph{IEEE Access}, vol.~10, pp.~84166--84187, 2022.
+\item RadioML 2016.10A (Kaggle mirror and community notebooks),
+  \url{https://www.kaggle.com/datasets/nolasthitnotomorrow/radioml2016-deepsigcom}.
+\item C.~A.~Harper, M.~A.~Thornton, and E.~C.~Larson, ``Automatic modulation classification with
+  deep neural networks,'' \emph{Electronics}, vol.~12, no.~18, p.~3962, 2023.
+\item L.~Guo, R.~Gao, Y.~Cong, and L.~Yang, ``Robust automatic modulation classification under noise
+  mismatch,'' \emph{EURASIP J. Adv. Signal Process.}, 2023.
+\end{enumerate}
+
+\end{document}
