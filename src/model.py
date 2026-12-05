@@ -9,15 +9,13 @@ class ConstellationModel(nn.Module):
         super().__init__()
 
         self.conv_layer = nn.Sequential(
-            nn.Conv2d(in_channels=1, out_channels=16, kernel_size=3),
+            nn.Conv2d(in_channels=1, out_channels=64, kernel_size=3),
+            nn.BatchNorm2d(num_features=64),
+            nn.ReLU(),
+
+            nn.Conv2d(in_channels=64, out_channels=16, kernel_size=3),
             nn.BatchNorm2d(num_features=16),
             nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-
-            nn.Conv2d(in_channels=16, out_channels=32, kernel_size=3),
-            nn.BatchNorm2d(num_features=32),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
         )
 
         with torch.no_grad():
@@ -29,8 +27,43 @@ class ConstellationModel(nn.Module):
             nn.Linear(in_features ,out_features=128),
             nn.ReLU(),
             nn.Linear(in_features=128, out_features=num_labels),
-            nn.Softmax(dim=1),
         )
 
     def forward(self, x):
         return self.classifier(self.conv_layer(x))
+
+# See: https://arxiv.org/pdf/1602.04105
+class IQModel(nn.Module):
+    def __init__(self, img_size):
+        super().__init__()
+
+        self.conv1 = nn.Sequential(
+            nn.ZeroPad2d((1, 1, 0, 0)),
+            nn.Conv2d(in_channels=1, out_channels=64, kernel_size=(1, 3)),
+            nn.BatchNorm2d(64),
+            nn.ReLU(),
+        )
+
+        self.conv2 = nn.Sequential(
+            nn.ZeroPad2d((1, 1, 0, 0)),
+            nn.Conv2d(in_channels=64, out_channels=16, kernel_size=(2, 3)),
+            nn.BatchNorm2d(16),
+            nn.ReLU(),
+        )
+
+        with torch.no_grad():
+            dummy = torch.zeros(1, 1, img_size[0], img_size[1])
+            in_features = self.conv2(self.conv1(dummy)).numel()
+
+        self.dense = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(in_features=in_features, out_features=128),
+            nn.ReLU(),
+            nn.Linear(in_features=128, out_features=11),
+        )
+
+    def forward(self, x):
+        x = self.conv1(x)
+        x = self.conv2(x)
+        x = self.dense(x)
+        return x

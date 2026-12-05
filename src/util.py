@@ -57,10 +57,14 @@ def separate_features_labels(data: dict, label_to_idx: dict):
     return features_np, labels_np
 
 def compute_QI_constellation(I, Q, img_size, eps=1e-8):
+    I = I.numpy()
+    Q = Q.numpy()
     signal_power = np.sqrt(np.mean(I**2 + Q**2)) + eps
     I /= signal_power
     Q /= signal_power
     H, _, _ = np.histogram2d(I, Q, bins=img_size)
+    H = torch.tensor(H, dtype=torch.float32)
+    H = torch.unsqueeze(H, dim=0)
     return H
 
 def create_QI_constellations(features, img_size):
@@ -73,21 +77,21 @@ def create_QI_constellations(features, img_size):
     return np.stack(tmp, axis=0)
 
 def get_device():
-    if torch.cuda.is_available():
-        print("Using CUDA.")
-        return torch.device("cuda")
+    # if torch.cuda.is_available():
+    #     print("Using CUDA.")
+    #     return torch.device("cuda")
 
-    try:
-        import torch_directml
-        if torch_directml.is_available():
-            print("Using directml.")
-            return torch_directml.device()
-    except ImportError:
-        pass
+    # try:
+    #     import torch_directml
+    #     if torch_directml.is_available():
+    #         print("Using directml.")
+    #         return torch_directml.device()
+    # except ImportError:
+    #     pass
 
-    if torch.backends.mps.is_available():
-        print("Using MPS.")
-        return torch.device("mps")
+    # if torch.backends.mps.is_available():
+    #     print("Using MPS.")
+    #     return torch.device("mps")
 
-    print("No device available. CPU used instead.")
+    # print("No device available. CPU used instead.")
     return torch.device("cpu")

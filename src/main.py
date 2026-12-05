@@ -21,17 +21,15 @@ file_name = "RML2016.10a_dict.pkl"
 file = open(path + f"/{file_name}", "rb")
 data = pickle.load(file, encoding="latin1")
 
-top = top_snrs(data, k=5)
+top = top_snrs(data, k=2)
 encoding_only = condense_dictionary(top)
 label_to_one_hot = create_labels_map(encoding_only)
 features, labels = separate_features_labels(encoding_only, label_to_one_hot)
 
-IMG_SIZE = 32
-features = create_QI_constellations(features, IMG_SIZE)
-
+IMG_SIZE = 64
 features_tens = torch.tensor(features, dtype=torch.float32)
 labels_tens = torch.tensor(labels, dtype=torch.float32)
-dataset = RadioMLDataset(features_tens, labels_tens)
+dataset = ConstellationDataset(features_tens, labels_tens, img_size=IMG_SIZE)
 desired_val_size = 1000
 train_dataset, val_dataset = random_split(dataset, [len(dataset)-desired_val_size, desired_val_size])
 
@@ -41,8 +39,17 @@ val_dataloader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=True)
 
 num_labels = len(list(encoding_only))
 model = ConstellationModel(IMG_SIZE, num_labels).to(DEVICE)
+# model = IQModel(features[0, ...].shape)
 
-losses = train_model(train_dataloader, val_dataloader, model, nn.MSELoss(), torch.optim.SGD(model.parameters()), num_epochs=500)
+losses = train_model(
+    train_dataloader,
+    val_dataloader,
+    model,
+    nn.CrossEntropyLoss(),
+    torch.optim.SGD(model.parameters()),
+    DEVICE,
+    num_epochs=300
+)
 
 fig, ax = plt.subplots()
 ax.plot(losses)
