@@ -1,5 +1,3 @@
-from util import get_device
-
 import numpy as np
 import torch
 import torch.nn as nn
