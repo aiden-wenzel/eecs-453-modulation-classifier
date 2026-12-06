@@ -41,32 +41,34 @@ class ConstellationModel(nn.Module):
 
 # See: https://arxiv.org/pdf/1602.04105
 class IQModel(nn.Module):
-    def __init__(self, img_size):
+    def __init__(self, signal_dim):
         super().__init__()
 
         self.conv1 = nn.Sequential(
-            nn.ZeroPad2d((1, 1, 0, 0)),
-            nn.Conv2d(in_channels=1, out_channels=64, kernel_size=(1, 3)),
-            nn.BatchNorm2d(64),
+            nn.Conv2d(in_channels=1, out_channels=256, kernel_size=(1, 3)),
+            nn.BatchNorm2d(256),
             nn.ReLU(),
         )
 
         self.conv2 = nn.Sequential(
-            nn.ZeroPad2d((1, 1, 0, 0)),
-            nn.Conv2d(in_channels=64, out_channels=16, kernel_size=(2, 3)),
-            nn.BatchNorm2d(16),
+            nn.Conv2d(in_channels=256, out_channels=80, kernel_size=(2, 3)),
+            nn.BatchNorm2d(80),
             nn.ReLU(),
         )
 
         with torch.no_grad():
-            dummy = torch.zeros(1, 1, img_size[0], img_size[1])
+            dummy = torch.zeros(1, 1, signal_dim[0], signal_dim[1])
             in_features = self.conv2(self.conv1(dummy)).numel()
 
         self.dense = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(in_features=in_features, out_features=128),
+            nn.Dropout(0.5),
+            nn.Linear(in_features=in_features, out_features=256),
             nn.ReLU(),
-            nn.Linear(in_features=128, out_features=11),
+            nn.Dropout(0.5),
+            nn.Linear(in_features=256, out_features=128),
+            nn.ReLU(),
+            nn.Linear(in_features=128, out_features=11)
         )
 
     def forward(self, x):

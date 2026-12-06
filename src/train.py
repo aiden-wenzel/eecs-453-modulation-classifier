@@ -10,9 +10,11 @@ def train_model(
     optimizer: torch.optim.Optimizer,
     device,
     num_epochs: int = 100,
-) -> tuple[torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
 
-    losses = []
+    train_losses = []
+    val_accuracy = []
+    val_loss = []
     for epoch in range(num_epochs):
         model.train()
         running_train_loss = 0.0
@@ -54,6 +56,8 @@ def train_model(
         average_batch_accuracy = running_batch_accuracy / num_val_batches
 
         print(f"Epoch {epoch}: average train loss = {avg_train_loss}, average val loss = {avg_val_loss}, average batch accuracy = {average_batch_accuracy}")
-        losses.append(avg_train_loss)
+        train_losses.append(avg_train_loss)
+        val_loss.append(avg_val_loss)
+        val_accuracy.append(average_batch_accuracy)
         
-    return np.array(losses)
+    return np.array(train_losses), np.array(val_loss), np.array(val_accuracy)

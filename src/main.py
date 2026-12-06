@@ -50,18 +50,12 @@ else:
     model = ConstellationModel(NUM_HIST_BINS, num_labels).to(DEVICE)
 
 
-losses = train_model(
+train_losses, val_losses, validation_accuracy = train_model(
     train_dataloader,
     val_dataloader,
     model,
     nn.CrossEntropyLoss(),
     torch.optim.Adam(model.parameters()),
     DEVICE,
-    num_epochs=100
+    num_epochs=1
 )
-
-fig, ax = plt.subplots()
-ax.plot(losses)
-ax.set_xlabel("Epoch")
-ax.set_ylabel("Average loss")
-fig.savefig("loss.png")
