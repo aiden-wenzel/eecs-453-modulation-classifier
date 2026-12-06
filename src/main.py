@@ -21,7 +21,7 @@ file_name = "RML2016.10a_dict.pkl"
 file = open(path + f"/{file_name}", "rb")
 data = pickle.load(file, encoding="latin1")
 
-top = top_snrs(data, k=2)
+top = top_snrs(data, k=5)
 encoding_only = condense_dictionary(top)
 label_to_one_hot = create_labels_map(encoding_only)
 features, labels = separate_features_labels(encoding_only, label_to_one_hot)
@@ -46,7 +46,7 @@ losses = train_model(
     val_dataloader,
     model,
     nn.CrossEntropyLoss(),
-    torch.optim.SGD(model.parameters()),
+    torch.optim.Adam(model.parameters()),
     DEVICE,
     num_epochs=300
 )
