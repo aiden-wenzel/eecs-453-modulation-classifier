@@ -1,6 +1,8 @@
 from util import *
+
 import torch
 from torch.utils.data import Dataset
+from torch.fft import fft
 import numpy as np
 
 class IQDataset(Dataset):
@@ -16,16 +18,21 @@ class IQDataset(Dataset):
     def __getitem__(self, idx):
         I = self.samples[idx, 0, :]
         Q = self.samples[idx, 1, :]
+        Ifft = fft(I)
+        Qfft = fft(Q)
+        rms = torch.sqrt(torch.mean(I ** 2 + Q ** 2) + 1e-8)
         # I = (I - torch.mean(I)) / torch.std(I)
         # Q = (Q - torch.mean(Q)) / torch.std(Q)
 
-        I = (I - torch.min(I))/ (torch.max(I) - torch.min(I) + 1e-8)
-        Q = (Q - torch.min(Q))/ (torch.max(Q) - torch.min(Q) + 1e-8)
-
-        assert 0.0 <= torch.min(I) and torch.max(I) <= 1.0
+        I = I / rms
+        Q = Q / rms
 
         if self.mode == "IQ":
-            sample_norm = torch.stack((I, Q), dim=0) # (2, 128)
+            I_abs = torch.abs(Ifft)
+            I_ang = torch.angle(Ifft)
+            Q_abs = torch.abs(Qfft)
+            Q_ang = torch.angle(Qfft)
+            sample_norm = torch.stack((I, Q, I_abs, I_ang, Q_abs, Q_ang), dim=0) # (6, 128)
             return torch.unsqueeze(sample_norm, dim=0), self.labels[idx, ...]
 
         else:

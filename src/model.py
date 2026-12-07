@@ -29,6 +29,7 @@ class ConstellationModel(nn.Module):
 
         self.classifier = nn.Sequential(
             nn.Flatten(),
+            nn.Dropout(0.5),
             nn.Linear(in_features ,out_features=128),
             nn.ReLU(),
             nn.Linear(in_features=128, out_features=num_labels),
@@ -66,7 +67,7 @@ class IQModel(nn.Module):
             nn.Dropout(0.5),
             nn.Linear(in_features=256, out_features=128),
             nn.ReLU(),
-            nn.Linear(in_features=128, out_features=11)
+            nn.Linear(in_features=128, out_features=11),
         )
 
     def forward(self, x):
